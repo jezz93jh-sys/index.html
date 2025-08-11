@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EV Range Drinking Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .login-box {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            border-radius: 20px;
+            padding: 40px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-screen {
+            display: none;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #00d4aa, #00a8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: none;
+        }
+
+        .header-info {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .location-counter {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+        }
+
+        .teams-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .team-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            position: relative;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .team-card.low-range {
+            border-color: #ff6b6b;
+            animation: pulse 2s infinite;
+        }
+
+        .team-card.critical-range {
+            border-color: #ff3742;
+            background: rgba(255, 55, 66, 0.2);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 107, 107, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 107, 107, 0); }
+        }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .team-name {
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+
+        .tesla-penalty {
+            background: #ff6b6b;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 0.8em;
+        }
+
+        .range-display {
+            margin-bottom: 15px;
+        }
+
+        .range-bar {
+            width: 100%;
+            height: 25px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            position: relative;
+        }
+
+        .range-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4aa, #00a8ff);
+            transition: width 0.5s ease, background 0.3s ease;
+            border-radius: 12px;
+        }
+
+        .range-fill.low {
+            background: linear-gradient(90deg, #ffa726, #ff6b6b);
+        }
+
+        .range-fill.critical {
+            background: linear-gradient(90deg, #ff6b6b, #ff3742);
+        }
+
+        .range-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+            font-size: 0.9em;
+        }
+
+        .supercharge-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-size: 0.9em;
+        }
+
+        .supercharge-dots {
+            display: flex;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #00d4aa;
+        }
+
+        .dot.used {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .drink-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .drink-btn {
+            background: linear-gradient(45deg, #00a8ff, #0078d4);
+            color: white;
+            border: none;
+            padding: 10px 8px;
+            border-radius: 8px;
+            font-size: 0.85em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .drink-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 168, 255, 0.3);
+        }
+
+        .drink-btn:active {
+            transform: translateY(0);
+        }
+
+        .supercharge-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .supercharge-btn {
+            background: linear-gradient(45deg, #00d4aa, #00a8ff);
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.8em;
+            cursor: pointer;
+            margin-right: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .supercharge-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 3px 10px rgba(0, 212, 170, 0.3);
+        }
+
+        .supercharge-btn:disabled {
+            background: rgba(255, 255, 255, 0.2);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .control-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0 10px;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        .forfeit-alert {
+            background: linear-gradient(45deg, #ff6b6b, #ff3742);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            text-align: center;
+            font-weight: bold;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-btn {
+            background: linear-gradient(45deg, #00d4aa, #00a8ff);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 10px 5px;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .modal-btn.cancel {
+            background: linear-gradient(45deg, #ff6b6b, #ff3742);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 768px) {
+            .teams-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+            
+            .drink-buttons {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        input[type="password"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .login-btn {
+            background: linear-gradient(45deg, #00d4aa, #00a8ff);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .error {
+            color: #ff4757;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-screen">
+        <div class="login-box">
+            <h1>⚡ EV Master Dashboard</h1>
+            <p style="margin-bottom: 20px;">Polestar UK Night Out - Birmingham</p>
+            <input type="password" id="passwordInput" placeholder="Enter EV Master Password">
+            <button class="login-btn" onclick="checkPassword()">Access Dashboard</button>
+            <div id="loginError" class="error"></div>
+        </div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="game-screen">
+        <div class="container">
+            <h1>⚡ EV Master Dashboard</h1>
+            
+            <div class="header-info">
+                <div class="location-counter">
+                    📍 Location: <span id="currentLocation">1</span> of 5 | 
+                    🏁 Total Drinks Logged: <span id="totalDrinks">0</span>
+                </div>
+            </div>
+
+            <div class="teams-grid" id="teamsGrid">
+                <!-- Teams will be populated by JavaScript -->
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" id="nextLocationBtn" onclick="nextLocation()">📍 Next Location</button>
+                <button class="control-btn" onclick="resetGame()">🔄 Reset Game</button>
+                <button class="control-btn" onclick="showGameRules()">📋 Rules</button>
+            </div>
+
+            <div id="forfeitAlerts"></div>
+        </div>
+    </div>
+
+    <!-- Supercharge Modal -->
+    <div id="superchargeModal" class="modal">
+        <div class="modal-content">
+            <h3 id="superchargeTitle">⚡ Super Charge Question</h3>
+            <p id="modalTeamName"></p>
+            
+            <!-- Question Selection Phase -->
+            <div id="questionSelection">
+                <p>Choose question difficulty:</p>
+                <button class="modal-btn" onclick="showQuestion(true)">Easy (+50 miles)</button>
+                <button class="modal-btn" onclick="showQuestion(false)">Hard (+100 miles)</button>
+                <button class="modal-btn cancel" onclick="closeSuperchargeModal()">Cancel</button>
+            </div>
+            
+            <!-- Question Display Phase -->
+            <div id="questionDisplay" style="display: none;">
+                <div id="questionText" style="margin: 20px 0; padding: 15px; background: rgba(0,0,0,0.2); border-radius: 8px; font-size: 1.1em;"></div>
+                <div id="questionOptions" style="margin: 15px 0;"></div>
+                <button class="modal-btn" onclick="markCorrect()">✅ Correct</button>
+                <button class="modal-btn cancel" onclick="markIncorrect()">❌ Incorrect</button>
+                <button class="modal-btn" onclick="backToSelection()" style="background: rgba(255,255,255,0.2);">← Back</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Final Results Modal -->
+    <div id="resultsModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <h2>🏁 FINISH LINE RESULTS! 🏁</h2>
+            <div style="text-align: center; margin: 20px 0; font-size: 1.1em;">
+                🍻 Birmingham Night Out Complete! 🍻
+            </div>
+            
+            <div id="finalScoreboard" style="margin: 20px 0;">
+                <!-- Populated by JavaScript -->
+            </div>
+            
+            <div id="cleaningDutyMessage" style="background: linear-gradient(45deg, #ff6b6b, #ff3742); color: white; padding: 20px; border-radius: 10px; margin: 20px 0; font-weight: bold; font-size: 1.1em;">
+                <!-- Populated by JavaScript -->
+            </div>
+            
+            <div style="font-size: 0.9em; color: #ccc; margin: 15px 0;">
+                Hope you all had an electric night! ⚡
+            </div>
+            
+            <button class="modal-btn" onclick="closeResultsModal()">New Game</button>
+            <button class="modal-btn" onclick="showDetailedStats()">📊 Detailed Stats</button>
+        </div>
+    </div>
+    <div id="teamMembersModal" class="modal">
+        <div class="modal-content">
+            <h3>👥 Assign Team Members</h3>
+            <p id="teamMembersTeamName"></p>
+            <div id="memberCheckboxes" style="text-align: left; max-height: 300px; overflow-y: auto;">
+                <!-- Checkboxes will be populated by JavaScript -->
+            </div>
+            <button class="modal-btn" onclick="saveTeamMembers()">Save Team</button>
+            <button class="modal-btn cancel" onclick="closeTeamMembersModal()">Cancel</button>
+        </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div id="rulesModal" class="modal">
+        <div class="modal-content">
+            <h3>🎯 Game Rules</h3>
+            <div style="text-align: left; margin: 20px 0;">
+                <p><strong>Drink Penalties:</strong></p>
+                <p>• Water: 80 miles (90 for Tesla)</p>
+                <p>• Beer: 50 miles (60 for Tesla)</p>
+                <p>• Wine: 40 miles (50 for Tesla)</p>
+                <p>• Spirit: 30 miles (40 for Tesla)</p>
+                <p>• Double: 20 miles (30 for Tesla)</p>
+                <p>• Shots: 5 miles each (10 for Tesla)</p>
+                <br>
+                <p><strong>Super Charging:</strong></p>
+                <p>• Available when under 50% range</p>
+                <p>• 3 attempts max per team</p>
+                <p>• Easy question: +50 miles</p>
+                <p>• Hard question: +100 miles</p>
+                <br>
+                <p><strong>Forfeits:</strong></p>
+                <p>• Teams at 0 miles = Car cleaning duty!</p>
+            </div>
+            <button class="modal-btn" onclick="closeRulesModal()">Got It!</button>
+        </div>
+    </div>
+
+    <script>
+        // Game configuration
+        const GAME_PASSWORD = "evmaster2024";
+        let currentLocation = 1;
+        let totalDrinks = 0;
+        // Quiz questions
+        const easyQuestions = [
+            {
+                question: "What does 'EV' stand for?",
+                options: ["Electric Vehicle", "Engine Vehicle", "Energy Vehicle"]
+            },
+            {
+                question: "Which company makes the Polestar?",
+                options: ["Volvo/Geely", "Tesla", "BMW"]
+            },
+            {
+                question: "What unit is used to measure EV battery capacity?",
+                options: ["kWh", "Volts", "Amps"]
+            },
+            {
+                question: "Which city are we in tonight?",
+                options: ["Birmingham", "Manchester", "London"]
+            },
+            {
+                question: "Tesla was founded by?",
+                options: ["Elon Musk", "Martin Eberhard", "Jeff Bezos"]
+            }
+        ];
+
+        const hardQuestions = [
+            {
+                question: "What is the top speed of a Polestar 3?",
+                options: ["210 km/h", "180 km/h", "250 km/h"]
+            },
+            {
+                question: "Which EV has the longest real-world range in winter conditions?",
+                options: ["Mercedes EQS", "Tesla Model S", "BMW iX"]
+            },
+            {
+                question: "What does 'regen' mean in EV driving?",
+                options: ["Regenerative braking", "Range generator", "Reverse engine"]
+            },
+            {
+                question: "Which charging standard is most common in Europe?",
+                options: ["CCS2", "CHAdeMO", "Tesla Supercharger"]
+            },
+            {
+                question: "What percentage of UK car sales were EVs in 2023?",
+                options: ["16.5%", "12.3%", "24.1%"]
+            }
+        ];
+
+        let currentSuperchargeTeam = null;
+        let currentQuestionDifficulty = null;
+        let currentTeamMembersIndex = null;
+
+        // Team data with starting ranges
+        const teams = [
+            { name: "Polestar 3", maxRange: 340, currentRange: 340, supercharges: 3, isTesla: false, members: [] },
+            { name: "Tesla Model 3", maxRange: 340, currentRange: 340, supercharges: 3, isTesla: true, members: [] },
+            { name: "Kia EV3", maxRange: 320, currentRange: 320, supercharges: 3, isTesla: false, members: [] },
+            { name: "Porsche Taycan", maxRange: 320, currentRange: 320, supercharges: 3, isTesla: false, members: [] },
+            { name: "Audi Q6 e-Tron", maxRange: 300, currentRange: 300, supercharges: 3, isTesla: false, members: [] }
+        ];
+
+        // Available team members
+        const availableMembers = ["Adam", "Andy", "Dan", "Jake", "Jamie", "Josh", "Nancy", "Martine", "Alistair", "Philip"];
+
+        // Drink penalties (Tesla gets higher penalties)
+        const drinkPenalties = {
+            water: { normal: 80, tesla: 90 },
+            beer: { normal: 50, tesla: 60 },
+            wine: { normal: 40, tesla: 50 },
+            spirit: { normal: 30, tesla: 40 },
+            double: { normal: 20, tesla: 30 },
+            shot: { normal: 5, tesla: 10 }
+        };
+
+        function checkPassword() {
+            const input = document.getElementById('passwordInput').value;
+            const errorDiv = document.getElementById('loginError');
+            
+            if (input === GAME_PASSWORD) {
+                document.getElementById('loginScreen').style.display = 'none';
+                document.getElementById('gameScreen').style.display = 'block';
+                initializeGame();
+                errorDiv.textContent = '';
+            } else {
+                errorDiv.textContent = 'Incorrect password!';
+                document.getElementById('passwordInput').value = '';
+            }
+        }
+
+        function initializeGame() {
+            renderTeams();
+            updateLocationDisplay();
+        }
+
+        function renderTeams() {
+            const grid = document.getElementById('teamsGrid');
+            grid.innerHTML = teams.map((team, index) => createTeamCard(team, index)).join('');
+        }
+
+        function createTeamCard(team, index) {
+            const percentage = Math.round((team.currentRange / team.maxRange) * 100);
+            const canSupercharge = percentage < 50 && team.supercharges > 0 && team.currentRange > 0;
+            
+            let cardClass = 'team-card';
+            let fillClass = 'range-fill';
+            
+            if (percentage <= 25) {
+                cardClass += ' critical-range';
+                fillClass += ' critical';
+            } else if (percentage <= 50) {
+                cardClass += ' low-range';
+                fillClass += ' low';
+            }
+
+            const superchargeDots = Array(3).fill(0).map((_, i) => 
+                `<div class="dot ${i >= team.supercharges ? 'used' : ''}"></div>`
+            ).join('');
+
+            const membersDisplay = team.members.length > 0 ? 
+                `<div style="font-size: 0.9em; color: #bbb; margin-top: 5px;">${team.members.join(', ')}</div>` : 
+                `<div style="font-size: 0.8em; color: #888; margin-top: 5px; font-style: italic;">Click to add team members</div>`;
+
+            return `
+                <div class="${cardClass}">
+                    <div class="team-header">
+                        <div class="team-name" onclick="showTeamMembersModal(${index})" style="cursor: pointer; border-bottom: 1px dashed rgba(255,255,255,0.5);">
+                            ${team.name}
+                            ${membersDisplay}
+                        </div>
+                        ${team.isTesla ? '<div class="tesla-penalty">Range Penalty</div>' : ''}
+                    </div>
+                    
+                    <div class="range-display">
+                        <div class="range-bar">
+                            <div class="${fillClass}" style="width: ${percentage}%"></div>
+                            <div class="range-text">${team.currentRange}/${team.maxRange} miles (${percentage}%)</div>
+                        </div>
+                    </div>
+                    
+                    <div class="supercharge-info">
+                        <span>Super Charges: ${team.supercharges}/3</span>
+                        <div class="supercharge-dots">${superchargeDots}</div>
+                    </div>
+                    
+                    <div class="drink-buttons">
+                        <button class="drink-btn" onclick="addDrink(${index}, 'water')">
+                            Water<br><small>${team.isTesla ? '90' : '80'}mi</small>
+                        </button>
+                        <button class="drink-btn" onclick="addDrink(${index}, 'beer')">
+                            Beer<br><small>${team.isTesla ? '60' : '50'}mi</small>
+                        </button>
+                        <button class="drink-btn" onclick="addDrink(${index}, 'wine')">
+                            Wine<br><small>${team.isTesla ? '50' : '40'}mi</small>
+                        </button>
+                        <button class="drink-btn" onclick="addDrink(${index}, 'spirit')">
+                            Spirit<br><small>${team.isTesla ? '40' : '30'}mi</small>
+                        </button>
+                        <button class="drink-btn" onclick="addDrink(${index}, 'double')">
+                            Double<br><small>${team.isTesla ? '30' : '20'}mi</small>
+                        </button>
+                        <button class="drink-btn" onclick="addDrink(${index}, 'shot')">
+                            Shot<br><small>${team.isTesla ? '10' : '5'}mi</small>
+                        </button>
+                    </div>
+                    
+                    ${team.currentRange <= 0 ? '<div class="forfeit-alert">🚗 CAR CLEANING DUTY! 🧽</div>' : ''}
+                    
+                    <div class="supercharge-section">
+                        <button class="supercharge-btn" onclick="showSuperchargeModal(${index})" 
+                                ${!canSupercharge ? 'disabled' : ''}>
+                            ⚡ Super Charge ${canSupercharge ? '' : '(Unavailable)'}
+                        </button>
+                        ${percentage < 50 && team.supercharges === 0 ? '<small style="color: #ff6b6b;">No charges left!</small>' : ''}
+                        ${percentage >= 50 ? '<small style="color: #ffa726;">Need <50% range</small>' : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function addDrink(teamIndex, drinkType) {
+            const team = teams[teamIndex];
+            const penalty = team.isTesla ? drinkPenalties[drinkType].tesla : drinkPenalties[drinkType].normal;
+            
+            team.currentRange = Math.max(0, team.currentRange - penalty);
+            totalDrinks++;
+            
+            updateLocationDisplay();
+            renderTeams();
+            
+            // Show forfeit alert if team hits zero
+            if (team.currentRange === 0) {
+                showForfeitAlert(team.name);
+            }
+        }
+
+        function showSuperchargeModal(teamIndex) {
+            const team = teams[teamIndex];
+            const percentage = Math.round((team.currentRange / team.maxRange) * 100);
+            
+            if (percentage >= 50 || team.supercharges <= 0 || team.currentRange <= 0) return;
+            
+            currentSuperchargeTeam = teamIndex;
+            document.getElementById('modalTeamName').textContent = `Team ${team.name} - ${team.currentRange} miles remaining`;
+            document.getElementById('superchargeModal').style.display = 'block';
+        }
+
+        function showQuestion(isEasy) {
+            currentQuestionDifficulty = isEasy;
+            const questions = isEasy ? easyQuestions : hardQuestions;
+            const randomQuestion = questions[Math.floor(Math.random() * questions.length)];
+            
+            document.getElementById('questionSelection').style.display = 'none';
+            document.getElementById('questionDisplay').style.display = 'block';
+            
+            document.getElementById('superchargeTitle').textContent = 
+                `⚡ ${isEasy ? 'Easy' : 'Hard'} Question (+${isEasy ? 50 : 100} miles)`;
+            
+            document.getElementById('questionText').textContent = randomQuestion.question;
+            
+            const optionsHtml = randomQuestion.options.map((option, index) => 
+                `<div style="margin: 8px 0; padding: 10px; background: rgba(255,255,255,0.1); border-radius: 5px;">
+                    ${String.fromCharCode(65 + index)}) ${option}
+                </div>`
+            ).join('');
+            
+            document.getElementById('questionOptions').innerHTML = optionsHtml;
+        }
+
+        function markCorrect() {
+            const team = teams[currentSuperchargeTeam];
+            const boost = currentQuestionDifficulty ? 50 : 100;
+            
+            team.supercharges--;
+            team.currentRange = Math.min(team.maxRange, team.currentRange + boost);
+            
+            closeSuperchargeModal();
+            renderTeams();
+            showForfeitAlert(`${team.name} gained ${boost} miles! ⚡ Correct answer!`);
+        }
+
+        function markIncorrect() {
+            const team = teams[currentSuperchargeTeam];
+            team.supercharges--;
+            
+            closeSuperchargeModal();
+            renderTeams();
+            showForfeitAlert(`${team.name} used a Super Charge attempt. ❌ Better luck next time!`);
+        }
+
+        function backToSelection() {
+            document.getElementById('questionDisplay').style.display = 'none';
+            document.getElementById('questionSelection').style.display = 'block';
+            document.getElementById('superchargeTitle').textContent = '⚡ Super Charge Question';
+            currentQuestionDifficulty = null;
+        }
+
+        function showTeamMembersModal(teamIndex) {
+            currentTeamMembersIndex = teamIndex;
+            const team = teams[teamIndex];
+            
+            document.getElementById('teamMembersTeamName').textContent = `Team ${team.name}`;
+            
+            const checkboxesHtml = availableMembers.map(member => {
+                const isAssigned = teams.some(t => t.members.includes(member));
+                const isInCurrentTeam = team.members.includes(member);
+                
+                return `
+                    <div style="margin: 8px 0;">
+                        <label style="display: flex; align-items: center; cursor: pointer;">
+                            <input type="checkbox" value="${member}" 
+                                   ${isInCurrentTeam ? 'checked' : ''} 
+                                   ${isAssigned && !isInCurrentTeam ? 'disabled' : ''}
+                                   style="margin-right: 10px;">
+                            <span style="${isAssigned && !isInCurrentTeam ? 'color: #666; text-decoration: line-through;' : ''}">${member}</span>
+                            ${isAssigned && !isInCurrentTeam ? ' (Already assigned)' : ''}
+                        </label>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('memberCheckboxes').innerHTML = checkboxesHtml;
+            document.getElementById('teamMembersModal').style.display = 'block';
+        }
+
+        function saveTeamMembers() {
+            const team = teams[currentTeamMembersIndex];
+            const checkboxes = document.querySelectorAll('#memberCheckboxes input[type="checkbox"]:checked');
+            
+            // Remove current team members from their assignments
+            team.members.forEach(member => {
+                teams.forEach(t => {
+                    if (t !== team) {
+                        t.members = t.members.filter(m => m !== member);
+                    }
+                });
+            });
+            
+            // Assign selected members to current team
+            team.members = Array.from(checkboxes).map(cb => cb.value);
+            
+            closeTeamMembersModal();
+            renderTeams();
+        }
+
+        function closeTeamMembersModal() {
+            document.getElementById('teamMembersModal').style.display = 'none';
+            currentTeamMembersIndex = null;
+        }
+
+        function closeSuperchargeModal() {
+            document.getElementById('superchargeModal').style.display = 'none';
+            document.getElementById('questionSelection').style.display = 'block';
+            document.getElementById('questionDisplay').style.display = 'none';
+            document.getElementById('superchargeTitle').textContent = '⚡ Super Charge Question';
+            currentSuperchargeTeam = null;
+            currentQuestionDifficulty = null;
+        }
+
+        function showForfeitAlert(message) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = 'forfeit-alert';
+            alertDiv.textContent = message;
+            
+            document.getElementById('forfeitAlerts').appendChild(alertDiv);
+            
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        function nextLocation() {
+            if (currentLocation < 5) {
+                currentLocation++;
+                updateLocationDisplay();
+            } else {
+                // Game finished!
+                showFinalResults();
+            }
+        }
+
+        function showFinalResults() {
+            // Sort teams by remaining range (highest first)
+            const sortedTeams = [...teams].sort((a, b) => b.currentRange - a.currentRange);
+            
+            // Find teams with lowest range for cleaning duty
+            const lowestRange = Math.min(...teams.map(t => t.currentRange));
+            const cleaningTeams = teams.filter(t => t.currentRange === lowestRange);
+            
+            // Create scoreboard HTML
+            const scoreboardHtml = sortedTeams.map((team, index) => {
+                const percentage = Math.round((team.currentRange / team.maxRange) * 100);
+                const position = index + 1;
+                const medal = position === 1 ? '🥇' : position === 2 ? '🥈' : position === 3 ? '🥉' : `${position}.`;
+                const members = team.members.length > 0 ? ` (${team.members.join(', ')})` : '';
+                
+                return `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; margin: 8px 0; background: rgba(255,255,255,${position <= 3 ? '0.2' : '0.1'}); border-radius: 8px; ${team.currentRange <= 0 ? 'border: 2px solid #ff6b6b;' : ''}">
+                        <div>
+                            <span style="font-size: 1.2em; margin-right: 10px;">${medal}</span>
+                            <strong>${team.name}</strong>${members}
+                            ${team.currentRange <= 0 ? ' 💀' : ''}
+                        </div>
+                        <div style="text-align: right;">
+                            <div style="font-size: 1.1em; font-weight: bold;">${team.currentRange}/${team.maxRange} miles</div>
+                            <div style="font-size: 0.9em; color: #ccc;">${percentage}% remaining</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            // Create cleaning duty message
+            let cleaningMessage = '';
+            if (cleaningTeams.length === 1) {
+                const team = cleaningTeams[0];
+                const members = team.members.length > 0 ? ` (${team.members.join(', ')})` : '';
+                cleaningMessage = `🧽 OH DEAR! 🧽<br><br>Team ${team.name}${members}<br>Look who's on car cleaning duty for the next week! 🚗💦<br><br>Range: ${team.currentRange} miles - EMPTY TANK! ⛽`;
+            } else if (cleaningTeams.length > 1) {
+                const teamNames = cleaningTeams.map(t => {
+                    const members = t.members.length > 0 ? ` (${t.members.join(', ')})` : '';
+                    return `${t.name}${members}`;
+                }).join(' & ');
+                cleaningMessage = `🧽 OH DEAR! 🧽<br><br>${teamNames}<br>Look who's SHARING car cleaning duty for the next week! 🚗💦<br><br>All tied at ${lowestRange} miles - EMPTY TANKS! ⛽`;
+            } else {
+                cleaningMessage = `🎉 AMAZING! 🎉<br><br>Everyone made it to the finish line!<br>No car cleaning duty this time! 🚗✨`;
+            }
+            
+            document.getElementById('finalScoreboard').innerHTML = scoreboardHtml;
+            document.getElementById('cleaningDutyMessage').innerHTML = cleaningMessage;
+            document.getElementById('resultsModal').style.display = 'block';
+        }
+
+        function closeResultsModal() {
+            document.getElementById('resultsModal').style.display = 'none';
+            resetGame();
+        }
+
+        function showDetailedStats() {
+            const totalSuperchargesUsed = teams.reduce((sum, team) => sum + (3 - team.supercharges), 0);
+            const averageRange = Math.round(teams.reduce((sum, team) => sum + team.currentRange, 0) / teams.length);
+            
+            alert(`📊 DETAILED STATS 📊\n\n` +
+                  `Total Drinks Consumed: ${totalDrinks}\n` +
+                  `Total Super Charges Used: ${totalSuperchargesUsed}/15\n` +
+                  `Average Remaining Range: ${averageRange} miles\n` +
+                  `Locations Visited: ${currentLocation}/5\n\n` +
+                  `Tesla Penalty Drinks: ${teams.find(t => t.isTesla) ? 'Applied' : 'N/A'}\n\n` +
+                  `Thanks for using EV Master Dashboard! 🍻⚡`);
+        }
+
+        function updateLocationDisplay() {
+            document.getElementById('currentLocation').textContent = currentLocation;
+            document.getElementById('totalDrinks').textContent = totalDrinks;
+            
+            // Update next location button text
+            const nextBtn = document.getElementById('nextLocationBtn');
+            if (currentLocation === 5) {
+                nextBtn.textContent = '🏁 FINISH LINE!';
+                nextBtn.style.background = 'linear-gradient(45deg, #00d4aa, #00a8ff)';
+                nextBtn.style.animation = 'pulse 2s infinite';
+            } else {
+                nextBtn.textContent = '📍 Next Location';
+                nextBtn.style.background = '';
+                nextBtn.style.animation = '';
+            }
+        }
+
+        function resetGame() {
+            if (confirm('Reset the entire game? This will clear all progress!')) {
+                teams.forEach(team => {
+                    team.currentRange = team.maxRange;
+                    team.supercharges = 3;
+                    // Keep team members assigned
+                });
+                currentLocation = 1;
+                totalDrinks = 0;
+                updateLocationDisplay();
+                renderTeams();
+                document.getElementById('forfeitAlerts').innerHTML = '';
+            }
+        }
+
+        function showGameRules() {
+            document.getElementById('rulesModal').style.display = 'block';
+        }
+
+        function closeRulesModal() {
+            document.getElementById('rulesModal').style.display = 'none';
+        }
+
+        // Allow Enter key for password
+        document.getElementById('passwordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            const superchargeModal = document.getElementById('superchargeModal');
+            const rulesModal = document.getElementById('rulesModal');
+            const teamMembersModal = document.getElementById('teamMembersModal');
+            const resultsModal = document.getElementById('resultsModal');
+            
+            if (event.target === superchargeModal) {
+                closeSuperchargeModal();
+            }
+            if (event.target === rulesModal) {
+                closeRulesModal();
+            }
+            if (event.target === teamMembersModal) {
+                closeTeamMembersModal();
+            }
+            // Don't allow clicking outside to close results modal
+        };
+    </script>
+</body>
+</html>
